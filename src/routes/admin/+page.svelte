@@ -19,6 +19,7 @@
   import ConfirmModal from '$lib/components/admin/ConfirmModal.svelte';
   import HistoryDetailModal from '$lib/components/admin/HistoryDetailModal.svelte';
   import QuickOrderModal from '$lib/components/admin/QuickOrderModal.svelte';
+  import EditIncomeModal from '$lib/components/admin/EditIncomeModal.svelte';
   import AdminBottomNav from '$lib/components/admin/AdminBottomNav.svelte';
   import { getCurrentMonthString } from '$lib/utils/date.js';
   import { setDocumentTheme, getSavedTheme, saveTheme, getNextTheme } from '$lib/utils/theme.js';
@@ -85,12 +86,45 @@
   let receivers = [];
   let timeSlots = [];
 
-  // Stats
+  // Stats & Dynamic Income
   let totalZones = 0;
   let totalRestaurants = 0;
   let totalReceivers = 0;
   let totalOrdered = 0;
+  let todayOrdered = 0;
   let totalPending = 0;
+  let incomePerOrder = 130;
+  let showEditIncomeModal = false;
+  let isSavingIncome = false;
+
+  function openEditIncome() {
+    showEditIncomeModal = true;
+  }
+
+  async function handleSaveIncome(e) {
+    const rate = e.detail.rate;
+    isSavingIncome = true;
+    try {
+      const res = await fetch('/api/settings/income', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ income_per_order: rate })
+      });
+      const data = await res.json();
+      if (data.success) {
+        incomePerOrder = data.income_per_order;
+        showToast(data.message || `Income rate updated to ₹${incomePerOrder}`);
+        showEditIncomeModal = false;
+        loadAllData();
+      } else {
+        showToast(data.error || 'Failed to update income rate', 'error');
+      }
+    } catch (err) {
+      showToast('Error saving income rate', 'error');
+    } finally {
+      isSavingIncome = false;
+    }
+  }
 
   // Search & Filter
   let restSearch = '';
@@ -193,14 +227,33 @@
   async function loadAllData() {
     isLoadingAllData = true;
     try {
-      // Stage 1: Load core stats, zones and restaurants immediately for sub-100ms render
-      await Promise.all([fetchZones(), fetchRestaurants(), fetchTimeSlots(), fetchStats()]);
+      // Stage 1: Load core stats, zones, restaurants, time slots in 1 fast bootstrap request
+      const res = await fetch(`/api/bootstrap?month_year=${currentMonth}&zone_id=all&include_hidden=true`);
+      const data = await res.json();
+      if (data && data.success) {
+        zones = data.zones || [];
+        restaurants = data.restaurants || [];
+        timeSlots = data.time_slots || [];
+        if (data.stats) {
+          totalZones = data.stats.total_zones || 0;
+          totalRestaurants = data.stats.total_restaurants || 0;
+          totalOrdered = data.stats.total_ordered || 0;
+          todayOrdered = data.stats.today_ordered || 0;
+          totalPending = data.stats.total_pending || 0;
+          incomePerOrder = data.stats.income_per_order || 130;
+        }
+      } else {
+        await Promise.all([fetchZones(), fetchRestaurants(), fetchTimeSlots(), fetchStats()]);
+      }
       loadedTabs.add('overview');
       loadedTabs.add('restaurants');
       loadedTabs.add('zones');
       loadedTabs.add('timeslots');
     } catch (e) {
       console.error(e);
+      try {
+        await Promise.all([fetchZones(), fetchRestaurants(), fetchTimeSlots(), fetchStats()]);
+      } catch (err) {}
     } finally {
       isLoadingAllData = false;
     }
@@ -472,7 +525,9 @@
         totalZones = data.total_zones;
         totalRestaurants = data.total_restaurants;
         totalOrdered = data.total_ordered;
+        todayOrdered = data.today_ordered || 0;
         totalPending = data.total_pending;
+        incomePerOrder = data.income_per_order || 130;
       }
     } catch (e) { console.error(e); }
   }
@@ -888,6 +943,10 @@
           {isLoadingAllData}
           {totalRestaurants}
           {totalZones}
+          {totalOrdered}
+          {todayOrdered}
+          {totalPending}
+          {incomePerOrder}
           {receivers}
           {timeSlots}
           {selectAdminTab}
@@ -896,6 +955,7 @@
           {openAddRec}
           {fetchOrderHistory}
           {orderHistoryList}
+          {openEditIncome}
         />
       {/if}
 
@@ -944,6 +1004,7 @@
           {openHistoryDetail}
           {resetHistoryOrderStatus}
           bind:historyPage
+          {incomePerOrder}
         />
       {/if}
 
@@ -1098,6 +1159,7 @@
     {selectedHistoryItem}
     bind:showHistoryDetailModal
     {copyText}
+    {incomePerOrder}
   />
 {/if}
 
@@ -1119,6 +1181,20 @@
     bind:quickOrderReceiverAddress
     bind:quickOrderNotes
     {isSubmittingQuickOrder}
+  />
+{/if}
+
+<!-- EDIT PER ORDER INCOME MODAL -->
+{#if showEditIncomeModal}
+  <EditIncomeModal
+    showModal={showEditIncomeModal}
+    {incomePerOrder}
+    {totalOrdered}
+    {todayOrdered}
+    {totalRestaurants}
+    {isSavingIncome}
+    on:save={handleSaveIncome}
+    on:close={() => showEditIncomeModal = false}
   />
 {/if}
 

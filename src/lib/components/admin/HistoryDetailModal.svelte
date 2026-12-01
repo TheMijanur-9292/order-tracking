@@ -2,6 +2,7 @@
   export let selectedHistoryItem;
   export let showHistoryDetailModal;
   export let copyText;
+  export let incomePerOrder = 130;
 </script>
 
 <div class="modal-overlay">
@@ -41,9 +42,12 @@
         </div>
 
         <div style="background:var(--input-bg); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:0.85rem;">
-          <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:0.25rem;">Order Status</div>
+          <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:0.25rem;">Order Status & Income</div>
           {#if selectedHistoryItem.status === 'Ordered'}
-            <span class="badge" style="background:rgba(16,185,129,0.15); color:var(--emerald-accent); font-weight:700; border:1px solid rgba(16,185,129,0.3); padding:0.3rem 0.65rem; border-radius:20px; font-size:0.8rem;"><i class="fa-solid fa-circle-check"></i> Ordered</span>
+            <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+              <span class="badge" style="background:rgba(16,185,129,0.15); color:var(--emerald-accent); font-weight:700; border:1px solid rgba(16,185,129,0.3); padding:0.3rem 0.65rem; border-radius:20px; font-size:0.8rem;"><i class="fa-solid fa-circle-check"></i> Ordered</span>
+              <span style="font-size:0.82rem; font-weight:800; color:#10b981;"><i class="fa-solid fa-coins"></i> +₹{incomePerOrder} Earned</span>
+            </div>
           {:else if selectedHistoryItem.status === 'Cancelled'}
             <span class="badge" style="background:rgba(239,68,68,0.12); color:#ef4444; font-weight:700; border:1px solid rgba(239,68,68,0.3); padding:0.3rem 0.65rem; border-radius:20px; font-size:0.8rem;"><i class="fa-solid fa-ban"></i> Cancelled</span>
           {:else}

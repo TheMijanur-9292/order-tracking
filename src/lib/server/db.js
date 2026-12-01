@@ -155,8 +155,10 @@ if (databaseUrl && (databaseUrl.startsWith('postgres://') || databaseUrl.startsW
     connectionString: databaseUrl,
     ssl: { rejectUnauthorized: false },
     max: 20,
-    idleTimeoutMillis: 300000,
-    connectionTimeoutMillis: 5000
+    idleTimeoutMillis: 60000,
+    connectionTimeoutMillis: 10000,
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10000
   });
   
   pgPool.on('error', (err) => {
@@ -179,9 +181,10 @@ export function getCachedData(key) {
 
 // On serverless (Vercel) each instance has its own cache and invalidation only reaches the local
 // instance, so keep entries short-lived there to bound cross-instance staleness.
-const MAX_CACHE_TTL_MS = process.env.VERCEL ? 3000 : Infinity;
+// For node/local dev, keep cached for up to 5 minutes (invalidated immediately on any mutation).
+const MAX_CACHE_TTL_MS = process.env.VERCEL ? 3000 : 300000;
 
-export function setCachedData(key, data, ttlMs = 15000) {
+export function setCachedData(key, data, ttlMs = 60000) {
   cacheMap.set(key, { data, expiry: Date.now() + Math.min(ttlMs, MAX_CACHE_TTL_MS) });
 }
 
@@ -314,6 +317,8 @@ async function executeDbInit() {
         );
 
         INSERT INTO app_meta (meta_key, meta_value) VALUES ('data_version', '0') ON CONFLICT (meta_key) DO NOTHING;
+      INSERT INTO app_meta (meta_key, meta_value) VALUES ('income_per_order', '130') ON CONFLICT (meta_key) DO NOTHING;
+        INSERT INTO app_meta (meta_key, meta_value) VALUES ('income_per_order', '130') ON CONFLICT (meta_key) DO NOTHING;
 
         CREATE INDEX IF NOT EXISTS idx_restaurants_zone ON restaurants(zone_id);
         CREATE INDEX IF NOT EXISTS idx_restaurants_zone_dist ON restaurants(zone_id, distance);
@@ -494,6 +499,7 @@ async function executeDbInit() {
       );
 
       INSERT INTO app_meta (meta_key, meta_value) VALUES ('data_version', '0') ON CONFLICT (meta_key) DO NOTHING;
+      INSERT INTO app_meta (meta_key, meta_value) VALUES ('income_per_order', '130') ON CONFLICT (meta_key) DO NOTHING;
 
       CREATE TABLE IF NOT EXISTS order_history (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -660,13 +666,28 @@ export async function transaction(fn) {
 }
 
 // ---------- Data version (cheap change detection for polling clients) ----------
+let inMemoryDataVersion = null;
+
 export async function bumpDataVersion() {
-  await query("UPDATE app_meta SET meta_value = ? WHERE meta_key = 'data_version'", [String(Date.now())]);
+  const newVer = String(Date.now());
+  inMemoryDataVersion = newVer;
+  invalidateCache();
+  try {
+    await query("UPDATE app_meta SET meta_value = ? WHERE meta_key = 'data_version'", [newVer]);
+  } catch (e) {
+    console.error('Failed to bump data version in DB:', e);
+  }
 }
 
 export async function getDataVersion() {
-  const rows = await query("SELECT meta_value FROM app_meta WHERE meta_key = 'data_version'");
-  return rows[0]?.meta_value || '0';
+  if (inMemoryDataVersion) return inMemoryDataVersion;
+  try {
+    const rows = await query("SELECT meta_value FROM app_meta WHERE meta_key = 'data_version'");
+    inMemoryDataVersion = rows[0]?.meta_value || String(Date.now());
+    return inMemoryDataVersion;
+  } catch (e) {
+    return inMemoryDataVersion || '0';
+  }
 }
 
 // ---------- Login attempt tracking (stored in the DB so all serverless instances share it) ----------
@@ -694,4 +715,37 @@ export async function recordLoginFailure(key) {
 
 export async function clearLoginFailures(key) {
   await query('DELETE FROM login_attempts WHERE attempt_key = ?', [key]);
+}
+
+// ---------- Per Order Income Setting ----------
+let inMemoryIncomePerOrder = null;
+
+export async function getIncomePerOrder() {
+  if (inMemoryIncomePerOrder !== null) return inMemoryIncomePerOrder;
+  try {
+    const rows = await query("SELECT meta_value FROM app_meta WHERE meta_key = 'income_per_order'");
+    const val = Number(rows[0]?.meta_value);
+    inMemoryIncomePerOrder = isNaN(val) || val <= 0 ? 130 : val;
+    return inMemoryIncomePerOrder;
+  } catch (e) {
+    return inMemoryIncomePerOrder !== null ? inMemoryIncomePerOrder : 130;
+  }
+}
+
+export async function setIncomePerOrder(amount) {
+  const num = Number(amount);
+  const cleanAmount = isNaN(num) || num < 0 ? 130 : num;
+  inMemoryIncomePerOrder = cleanAmount;
+  invalidateCache();
+  try {
+    const existing = await query("SELECT id FROM app_meta WHERE meta_key = 'income_per_order'");
+    if (existing && existing.length > 0) {
+      await query("UPDATE app_meta SET meta_value = ? WHERE meta_key = 'income_per_order'", [String(cleanAmount)]);
+    } else {
+      await query("INSERT INTO app_meta (meta_key, meta_value) VALUES ('income_per_order', ?)", [String(cleanAmount)]);
+    }
+  } catch (e) {
+    console.error('Failed to save income_per_order:', e);
+  }
+  return cleanAmount;
 }

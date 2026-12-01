@@ -191,6 +191,28 @@
   async function refreshData() {
     isLoadingData = true;
     try {
+      const res = await fetch(`/api/bootstrap?month_year=${currentMonth}&zone_id=${currentZoneId}`);
+      const data = await res.json();
+      if (data && data.success) {
+        zonesData = data.zones || [];
+        if (zonesData.length > 0 && !restZoneId) {
+          restZoneId = zonesData[0].id;
+        }
+        if (data.stats) {
+          totalZones = data.stats.total_zones || 0;
+          totalRestaurants = data.stats.total_restaurants || 0;
+          totalOrdered = data.stats.total_ordered || 0;
+          totalPending = data.stats.total_pending || 0;
+        }
+        restaurantsData = data.restaurants || [];
+        receiversList = data.receivers || [];
+        receiversCount = receiversList.length;
+        timeSlotsList = data.time_slots || [];
+      } else {
+        await Promise.all([fetchZones(), fetchStats(), fetchRestaurants(), fetchReceivers(), fetchTimeSlots()]);
+      }
+    } catch (err) {
+      console.error('Bootstrap fetch error, falling back:', err);
       await Promise.all([fetchZones(), fetchStats(), fetchRestaurants(), fetchReceivers(), fetchTimeSlots()]);
     } finally {
       isLoadingData = false;

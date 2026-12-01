@@ -17,6 +17,7 @@
   export let openHistoryDetail;
   export let resetHistoryOrderStatus;
   export let historyPage;
+  export let incomePerOrder = 130;
 
   $: historyTotalPages = Math.ceil(orderHistoryList.length / PAGE_SIZE) || 1;
   $: paginatedHistory = orderHistoryList.slice((historyPage - 1) * PAGE_SIZE, historyPage * PAGE_SIZE);
@@ -47,6 +48,20 @@
               <span class="skeleton-shimmer" style="width: 40px; height: 28px; display: inline-block;"></span>
             {:else}
               {orderHistoryStats.total_ordered}
+            {/if}
+          </span>
+        </div>
+      </div>
+
+      <div class="metric-card" style="background:var(--bg-card); border:1px solid rgba(16,185,129,0.3); border-radius:var(--radius-md); padding:1.2rem; display:flex; align-items:center; gap:1rem;">
+        <div class="metric-icon" style="background:rgba(16,185,129,0.15); color:#10b981;"><i class="fa-solid fa-coins"></i></div>
+        <div class="metric-data">
+          <span class="metric-label">Earned Income</span>
+          <span class="metric-value" style="color:#10b981;">
+            {#if isLoadingHistory}
+              <span class="skeleton-shimmer" style="width: 55px; height: 28px; display: inline-block;"></span>
+            {:else}
+              ₹{((orderHistoryStats.total_ordered || 0) * (Number(incomePerOrder) || 130)).toLocaleString('en-IN')}
             {/if}
           </span>
         </div>
@@ -167,9 +182,14 @@
               </td>
               <td>
                 {#if h.status === 'Ordered'}
-                  <span class="badge badge-ordered" style="background:rgba(16,185,129,0.15); color:var(--emerald-accent); border:1px solid rgba(16,185,129,0.3); padding:0.3rem 0.65rem; border-radius:20px; font-weight:700; font-size:0.78rem;">
-                    <i class="fa-solid fa-circle-check"></i> Ordered
-                  </span>
+                  <div style="display:flex; flex-direction:column; gap:0.25rem;">
+                    <span class="badge badge-ordered" style="background:rgba(16,185,129,0.15); color:var(--emerald-accent); border:1px solid rgba(16,185,129,0.3); padding:0.25rem 0.6rem; border-radius:20px; font-weight:700; font-size:0.75rem; display:inline-flex; align-items:center; gap:0.3rem;">
+                      <i class="fa-solid fa-circle-check"></i> Ordered
+                    </span>
+                    <span style="font-size:0.72rem; font-weight:800; color:#10b981; display:inline-flex; align-items:center; gap:0.2rem;">
+                      <i class="fa-solid fa-indian-rupee-sign" style="font-size:0.65rem;"></i> +{incomePerOrder} Earned
+                    </span>
+                  </div>
                 {:else if h.status === 'Cancelled'}
                   <span class="badge" style="background:rgba(239,68,68,0.12); color:#ef4444; border:1px solid rgba(239,68,68,0.3); padding:0.3rem 0.65rem; border-radius:20px; font-weight:700; font-size:0.78rem;">
                     <i class="fa-solid fa-ban"></i> Cancelled
