@@ -21,8 +21,8 @@ export async function GET({ url }) {
           (SELECT COUNT(*) FROM zones WHERE COALESCE(is_visible, true) = true) as total_zones,
           (SELECT COUNT(*) FROM restaurants r JOIN zones z ON r.zone_id = z.id WHERE COALESCE(z.is_visible, true) = true) as total_restaurants,
           (SELECT COUNT(*) FROM orders o JOIN restaurants r ON o.restaurant_id = r.id JOIN zones z ON r.zone_id = z.id WHERE o.month_year = ? AND o.status = 'Ordered' AND COALESCE(z.is_visible, true) = true) as total_ordered,
-          (SELECT COUNT(*) FROM orders o JOIN restaurants r ON o.restaurant_id = r.id JOIN zones z ON r.zone_id = z.id WHERE o.status = 'Ordered' AND o.ordered_at >= ? AND o.ordered_at < ? AND COALESCE(z.is_visible, true) = true) as today_ordered
-      `, [monthYear, dayStartIso, dayEndIso]),
+          (SELECT COUNT(*) FROM orders o JOIN restaurants r ON o.restaurant_id = r.id JOIN zones z ON r.zone_id = z.id WHERE o.month_year = ? AND o.status = 'Ordered' AND o.ordered_at >= ? AND o.ordered_at < ? AND COALESCE(z.is_visible, true) = true) as today_ordered
+      `, [monthYear, monthYear, dayStartIso, dayEndIso]),
       getIncomePerOrder()
     ]);
 
@@ -44,9 +44,7 @@ export async function GET({ url }) {
       total_pending: totalPending < 0 ? 0 : totalPending,
       income_per_order: rate,
       total_income: totalOrdered * rate,
-      today_income: todayOrdered * rate,
-      potential_income: Math.max(0, totalPending) * rate,
-      projected_max_income: totalRest * rate
+      today_income: todayOrdered * rate
     };
 
     setCachedData(cacheKey, resPayload, 60000);

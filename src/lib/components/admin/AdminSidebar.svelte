@@ -9,6 +9,7 @@
   export let zones;
   export let receivers;
   export let timeSlots;
+  export let incomePerOrder = 130;
 </script>
 
 <!-- MOBILE DRAWER BACKDROP -->
@@ -63,6 +64,15 @@
     >
       <i class="fa-solid fa-clock-rotate-left"></i>
       <span>Order History {#if isLoadingAllData}<span class="skeleton-pill"></span>{:else}({orderHistoryList.length}){/if}</span>
+    </button>
+
+    <button 
+      class="sidebar-item {activeTab === 'earnings' ? 'active' : ''}" 
+      on:click={() => selectAdminTab('earnings')}
+    >
+      <i class="fa-solid fa-wallet" style="color: #10b981;"></i>
+      <span>Earnings & Income</span>
+      <span class="badge-ai-sparkle" style="background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid rgba(16,185,129,0.3); font-weight: 800;">₹{incomePerOrder}</span>
     </button>
 
     <button 

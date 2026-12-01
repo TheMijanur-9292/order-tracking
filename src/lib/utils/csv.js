@@ -18,6 +18,26 @@ export function buildOrderHistoryCsv(orderHistoryList) {
   return csvContent;
 }
 
+// Earnings Report -> CSV data URI
+export function buildEarningsCsv(earningsList, rate = 130) {
+  const headers = ['Order ID', 'Date & Time', 'Month', 'Restaurant', 'Zone', 'Time Slot', 'Platform', 'Receiver', 'Phone', 'Rate (INR)', 'Earned Income (INR)'];
+  const rows = earningsList.map(item => [
+    item.id,
+    `"${item.ordered_at ? new Date(item.ordered_at).toLocaleString('en-IN') : 'N/A'}"`,
+    `"${item.month_year}"`,
+    `"${(item.restaurant_name || '').replace(/"/g, '""')}"`,
+    `"${(item.zone_name || '').replace(/"/g, '""')}"`,
+    `"${item.time_slot || 'Lunch'}"`,
+    `"${item.platform_used || 'Swiggy/Zomato'}"`,
+    `"${(item.receiver_name || 'N/A').replace(/"/g, '""')}"`,
+    `"${(item.receiver_phone || 'N/A').replace(/"/g, '""')}"`,
+    rate,
+    rate
+  ]);
+  const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  return csvContent;
+}
+
 // Triggers a browser download of href (e.g. an encoded data URI) as filename.
 export function triggerDownload(href, filename) {
   const link = document.createElement('a');

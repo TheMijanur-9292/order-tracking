@@ -20,6 +20,7 @@
   import HistoryDetailModal from '$lib/components/admin/HistoryDetailModal.svelte';
   import QuickOrderModal from '$lib/components/admin/QuickOrderModal.svelte';
   import EditIncomeModal from '$lib/components/admin/EditIncomeModal.svelte';
+  import EarningsTab from '$lib/components/admin/EarningsTab.svelte';
   import AdminBottomNav from '$lib/components/admin/AdminBottomNav.svelte';
   import { getCurrentMonthString } from '$lib/utils/date.js';
   import { setDocumentTheme, getSavedTheme, saveTheme, getNextTheme } from '$lib/utils/theme.js';
@@ -96,6 +97,7 @@
   let incomePerOrder = 130;
   let showEditIncomeModal = false;
   let isSavingIncome = false;
+  let earningsTabRef;
 
   function openEditIncome() {
     showEditIncomeModal = true;
@@ -116,6 +118,9 @@
         showToast(data.message || `Income rate updated to ₹${incomePerOrder}`);
         showEditIncomeModal = false;
         loadAllData();
+        if (earningsTabRef && earningsTabRef.fetchEarnings) {
+          earningsTabRef.fetchEarnings();
+        }
       } else {
         showToast(data.error || 'Failed to update income rate', 'error');
       }
@@ -234,6 +239,7 @@
         zones = data.zones || [];
         restaurants = data.restaurants || [];
         timeSlots = data.time_slots || [];
+        if (data.receivers) receivers = data.receivers;
         if (data.stats) {
           totalZones = data.stats.total_zones || 0;
           totalRestaurants = data.stats.total_restaurants || 0;
@@ -249,6 +255,7 @@
       loadedTabs.add('restaurants');
       loadedTabs.add('zones');
       loadedTabs.add('timeslots');
+      loadedTabs.add('receivers');
     } catch (e) {
       console.error(e);
       try {
@@ -257,13 +264,6 @@
     } finally {
       isLoadingAllData = false;
     }
-
-    // Stage 2: Background prefetch suggestions, receivers & history silently
-    setTimeout(() => {
-      fetchSuggestions().then(() => loadedTabs.add('suggestions')).catch(() => {});
-      fetchReceivers().then(() => loadedTabs.add('receivers')).catch(() => {});
-      fetchOrderHistory().then(() => loadedTabs.add('history')).catch(() => {});
-    }, 150);
   }
 
   async function fetchOrderHistory() {
@@ -909,6 +909,8 @@
       fetchSuggestions().then(() => loadedTabs.add('suggestions'));
     } else if (tab === 'receivers' && !loadedTabs.has('receivers')) {
       fetchReceivers().then(() => loadedTabs.add('receivers'));
+    } else if (tab === 'earnings' && earningsTabRef?.fetchEarnings) {
+      earningsTabRef.fetchEarnings();
     }
   }
 </script>
@@ -925,6 +927,7 @@
     {zones}
     {receivers}
     {timeSlots}
+    {incomePerOrder}
   />
 
   <!-- MAIN ADMIN CONTENT AREA -->
@@ -943,19 +946,17 @@
           {isLoadingAllData}
           {totalRestaurants}
           {totalZones}
-          {totalOrdered}
-          {todayOrdered}
-          {totalPending}
-          {incomePerOrder}
           {receivers}
           {timeSlots}
+          {totalOrdered}
+          {incomePerOrder}
+          {currentMonth}
           {selectAdminTab}
           {openAddRest}
           bind:activeTab
           {openAddRec}
           {fetchOrderHistory}
           {orderHistoryList}
-          {openEditIncome}
         />
       {/if}
 
@@ -1005,6 +1006,19 @@
           {resetHistoryOrderStatus}
           bind:historyPage
           {incomePerOrder}
+        />
+      {/if}
+
+      <!-- TAB: DEDICATED EARNINGS & REVENUE MODULE -->
+      {#if activeTab === 'earnings'}
+        <EarningsTab
+          bind:this={earningsTabRef}
+          {incomePerOrder}
+          {openEditIncome}
+          {visibleZones}
+          {timeSlots}
+          {currentMonth}
+          {showToast}
         />
       {/if}
 

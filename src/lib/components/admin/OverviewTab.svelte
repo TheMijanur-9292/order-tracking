@@ -2,136 +2,55 @@
   export let isLoadingAllData;
   export let totalRestaurants = 0;
   export let totalZones = 0;
-  export let totalOrdered = 0;
-  export let todayOrdered = 0;
-  export let totalPending = 0;
-  export let incomePerOrder = 130;
   export let receivers = [];
   export let timeSlots = [];
+  export let totalOrdered = 0;
+  export let incomePerOrder = 130;
+  export let currentMonth = '';
   export let selectAdminTab;
   export let openAddRest;
   export let activeTab;
   export let openAddRec;
   export let fetchOrderHistory;
   export let orderHistoryList = [];
-  export let openEditIncome;
 
-  $: monthlyIncome = totalOrdered * (Number(incomePerOrder) || 130);
-  $: todayIncome = todayOrdered * (Number(incomePerOrder) || 130);
-  $: potentialIncome = totalPending * (Number(incomePerOrder) || 130);
-  $: maxPotentialIncome = totalRestaurants * (Number(incomePerOrder) || 130);
-  $: progressPercent = totalRestaurants > 0 ? Math.min(100, Math.round((totalOrdered / totalRestaurants) * 100)) : 0;
+  $: currentMonthIncome = (Number(totalOrdered) || 0) * (Number(incomePerOrder) || 130);
+  $: monthDisplay = currentMonth ? new Date(currentMonth + '-01T00:00:00').toLocaleString('en-US', { month: 'long', year: 'numeric' }) : 'This Month';
 </script>
 
 <div class="tab-content-animated" style="display:flex; flex-direction:column; gap:1.5rem;">
 
-  <!-- SMART PER ORDER INCOME & EARNINGS CARD -->
-  <div class="admin-box-card" style="background:linear-gradient(135deg, rgba(16,185,129,0.08), rgba(59,130,246,0.05)); border:1.5px solid rgba(16,185,129,0.3); border-radius:var(--radius-lg); padding:1.4rem;">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.2rem;">
-      <div style="display:flex; align-items:center; gap:0.6rem;">
-        <div style="width:36px; height:36px; border-radius:8px; background:rgba(16,185,129,0.15); color:#10b981; display:flex; align-items:center; justify-content:center; font-size:1.1rem;">
-          <i class="fa-solid fa-wallet"></i>
-        </div>
-        <div>
-          <h2 style="font-size:1.15rem; font-weight:800; margin:0; display:flex; align-items:center; gap:0.5rem; color:var(--text-main);">
-            Order Earnings & Income
-            <span style="font-size:0.7rem; font-weight:700; background:rgba(16,185,129,0.15); color:#10b981; padding:0.15rem 0.5rem; border-radius:12px; border:1px solid rgba(16,185,129,0.3);">
-              LIVE ANALYTICS
-            </span>
-          </h2>
-          <p style="font-size:0.8rem; color:var(--text-muted); margin:0.1rem 0 0 0;">Dynamic real-time earnings calculation across all monthly food orders</p>
-        </div>
+  <!-- CURRENT MONTH REALIZED INCOME BANNER CARD -->
+  <div class="overview-income-banner" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.09), rgba(5, 150, 105, 0.04)); border: 1.5px solid rgba(16, 185, 129, 0.28); border-radius: var(--radius-md); padding: 1.25rem 1.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; flex-wrap: wrap; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.06);">
+    <div style="display:flex; align-items:center; gap:1.1rem; flex-wrap:wrap;">
+      <div class="metric-icon" style="background: rgba(16, 185, 129, 0.16); color: #10b981; width: 54px; height: 54px; border-radius: 14px; font-size: 1.45rem; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+        <i class="fa-solid fa-wallet"></i>
       </div>
-
-      <div style="display:flex; align-items:center; gap:0.6rem;">
-        <div style="background:var(--bg-card); border:1px solid rgba(16,185,129,0.35); padding:0.4rem 0.85rem; border-radius:var(--radius-md); display:flex; align-items:center; gap:0.5rem;">
-          <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">Rate / Order:</span>
-          <span style="font-size:1.05rem; font-weight:800; color:#10b981;">₹{incomePerOrder}</span>
+      <div>
+        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <span style="font-weight:700; color:var(--text-main); font-size:1rem; letter-spacing:-0.01em;">{monthDisplay} Total Income</span>
+          <span class="badge" style="background:rgba(16,185,129,0.15); color:#10b981; font-size:0.72rem; font-weight:700; padding:2px 8px; border-radius:6px; border:1px solid rgba(16,185,129,0.25);">
+            REALIZED
+          </span>
         </div>
-        <button class="btn btn-emerald" on:click={openEditIncome} style="padding:0.45rem 0.85rem; font-size:0.82rem; background:linear-gradient(135deg, #10b981, #059669); border:none; display:flex; align-items:center; gap:0.4rem;">
-          <i class="fa-solid fa-pen-to-square"></i> Set Rate
-        </button>
+        <div style="display:flex; align-items:baseline; gap:0.6rem; margin-top:0.25rem; flex-wrap:wrap;">
+          <span style="color:#10b981; font-size:1.85rem; font-weight:800; font-family:'Outfit',sans-serif; line-height:1.1;">
+            {#if isLoadingAllData}
+              <span class="skeleton-shimmer" style="width: 110px; height: 32px; display: inline-block;"></span>
+            {:else}
+              ₹{currentMonthIncome.toLocaleString('en-IN')}
+            {/if}
+          </span>
+          <span style="font-size:0.85rem; color:var(--text-muted); font-weight:500;">
+            ({totalOrdered} completed orders × ₹{incomePerOrder})
+          </span>
+        </div>
       </div>
     </div>
-
-    <!-- Income Metrics 3-Column Grid -->
-    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem;">
-      
-      <!-- Month Earnings -->
-      <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:1rem; display:flex; align-items:center; gap:0.85rem; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
-        <div style="width:44px; height:44px; border-radius:10px; background:rgba(16,185,129,0.12); color:#10b981; display:flex; align-items:center; justify-content:center; font-size:1.25rem;">
-          <i class="fa-solid fa-coins"></i>
-        </div>
-        <div>
-          <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.4px;">Month's Total Income</div>
-          <div style="font-size:1.4rem; font-weight:900; color:#10b981; margin-top:0.1rem;">
-            {#if isLoadingAllData}
-              <span class="skeleton-shimmer" style="width:70px; height:26px; display:inline-block;"></span>
-            {:else}
-              ₹{monthlyIncome.toLocaleString('en-IN')}
-            {/if}
-          </div>
-          <div style="font-size:0.72rem; color:var(--text-muted); margin-top:0.1rem;">
-            <i class="fa-solid fa-circle-check" style="color:#10b981;"></i> {totalOrdered} orders × ₹{incomePerOrder}
-          </div>
-        </div>
-      </div>
-
-      <!-- Today Earnings -->
-      <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:1rem; display:flex; align-items:center; gap:0.85rem; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
-        <div style="width:44px; height:44px; border-radius:10px; background:rgba(59,130,246,0.12); color:#3b82f6; display:flex; align-items:center; justify-content:center; font-size:1.25rem;">
-          <i class="fa-solid fa-bolt"></i>
-        </div>
-        <div>
-          <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.4px;">Today's Income</div>
-          <div style="font-size:1.4rem; font-weight:900; color:#3b82f6; margin-top:0.1rem;">
-            {#if isLoadingAllData}
-              <span class="skeleton-shimmer" style="width:60px; height:26px; display:inline-block;"></span>
-            {:else}
-              ₹{todayIncome.toLocaleString('en-IN')}
-            {/if}
-          </div>
-          <div style="font-size:0.72rem; color:var(--text-muted); margin-top:0.1rem;">
-            <i class="fa-solid fa-clock" style="color:#3b82f6;"></i> {todayOrdered} orders placed today
-          </div>
-        </div>
-      </div>
-
-      <!-- Potential Remaining -->
-      <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:1rem; display:flex; align-items:center; gap:0.85rem; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
-        <div style="width:44px; height:44px; border-radius:10px; background:rgba(245,158,11,0.12); color:#f59e0b; display:flex; align-items:center; justify-content:center; font-size:1.25rem;">
-          <i class="fa-solid fa-arrow-trend-up"></i>
-        </div>
-        <div>
-          <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.4px;">Pending Potential</div>
-          <div style="font-size:1.4rem; font-weight:900; color:#f59e0b; margin-top:0.1rem;">
-            {#if isLoadingAllData}
-              <span class="skeleton-shimmer" style="width:70px; height:26px; display:inline-block;"></span>
-            {:else}
-              ₹{potentialIncome.toLocaleString('en-IN')}
-            {/if}
-          </div>
-          <div style="font-size:0.72rem; color:var(--text-muted); margin-top:0.1rem;">
-            <i class="fa-solid fa-hourglass-half" style="color:#f59e0b;"></i> {totalPending} joints remaining
-          </div>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- Monthly Target Progress Bar -->
-    <div style="margin-top:1.1rem; background:var(--bg-card); padding:0.75rem 1rem; border-radius:var(--radius-md); border:1px solid var(--border-color);">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem; font-size:0.78rem;">
-        <span style="color:var(--text-muted); font-weight:600;">
-          Monthly Target Completion: <strong style="color:#10b981;">{progressPercent}%</strong> ({totalOrdered}/{totalRestaurants} restaurants)
-        </span>
-        <span style="color:var(--text-muted); font-weight:600;">
-          Target Potential: <strong style="color:var(--text-main);">₹{maxPotentialIncome.toLocaleString('en-IN')}</strong>
-        </span>
-      </div>
-      <div style="width:100%; height:8px; background:var(--border-color); border-radius:10px; overflow:hidden;">
-        <div style="width:{progressPercent}%; height:100%; background:linear-gradient(90deg, #10b981, #3b82f6); border-radius:10px; transition:width 0.4s ease;"></div>
-      </div>
+    <div style="display:flex; align-items:center; gap:0.6rem;">
+      <button class="btn btn-emerald" style="padding: 0.55rem 1.1rem; font-size: 0.85rem; display:inline-flex; align-items:center; gap:0.4rem; white-space:nowrap;" on:click={() => selectAdminTab('earnings')}>
+        <i class="fa-solid fa-chart-line"></i> View Full Earnings <i class="fa-solid fa-arrow-right" style="font-size:0.75rem; margin-left:0.15rem;"></i>
+      </button>
     </div>
   </div>
 

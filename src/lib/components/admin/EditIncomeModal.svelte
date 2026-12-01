@@ -117,7 +117,7 @@
 
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
             <div style="background:var(--bg-card); padding:0.6rem 0.75rem; border-radius:var(--radius-sm); border:1px solid var(--border-color);">
-              <div style="font-size:0.75rem; color:var(--text-muted);">This Month's Income</div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">This Month's Realized Income</div>
               <div style="font-size:1.1rem; font-weight:800; color:#10b981; margin-top:0.15rem;">
                 ₹{((Number(tempRate) || 0) * totalOrdered).toLocaleString('en-IN')}
               </div>
@@ -125,17 +125,12 @@
             </div>
 
             <div style="background:var(--bg-card); padding:0.6rem 0.75rem; border-radius:var(--radius-sm); border:1px solid var(--border-color);">
-              <div style="font-size:0.75rem; color:var(--text-muted);">Today's Income</div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">Today's Realized Income</div>
               <div style="font-size:1.1rem; font-weight:800; color:#3b82f6; margin-top:0.15rem;">
                 ₹{((Number(tempRate) || 0) * todayOrdered).toLocaleString('en-IN')}
               </div>
               <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.1rem;">({todayOrdered} orders today)</div>
             </div>
-          </div>
-
-          <div style="font-size:0.78rem; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center; padding-top:0.25rem;">
-            <span>Projected Max Earning ({totalRestaurants} total joints):</span>
-            <span style="font-weight:700; color:var(--text-main);">₹{((Number(tempRate) || 0) * totalRestaurants).toLocaleString('en-IN')}</span>
           </div>
         </div>
 

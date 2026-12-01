@@ -25,6 +25,11 @@
     <span class="nav-label">History</span>
   </button>
 
+  <button type="button" class="bottom-nav-item {activeTab === 'earnings' ? 'active' : ''}" on:click={() => selectAdminTab('earnings')} title="Earnings & Income">
+    <div class="nav-icon-box"><i class="fa-solid fa-wallet" style="color:#10b981;"></i></div>
+    <span class="nav-label">Earnings</span>
+  </button>
+
   <button type="button" class="bottom-nav-item {activeTab === 'overview' ? 'active' : ''}" on:click={() => selectAdminTab('overview')} title="Overview Hub">
     <div class="nav-icon-box"><i class="fa-solid fa-gauge-high"></i></div>
     <span class="nav-label">Hub</span>

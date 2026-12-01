@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { query, serverError, isAdminRequest } from '$lib/server/db.js';
+import { query, serverError, isAdminRequest, getCachedData, setCachedData } from '$lib/server/db.js';
 
 export async function GET({ url, cookies }) {
   if (!isAdminRequest(cookies)) {
@@ -12,6 +12,12 @@ export async function GET({ url, cookies }) {
     const zoneId = url.searchParams.get('zone_id') || 'all';
     const timeSlot = url.searchParams.get('time_slot') || 'all';
     const search = (url.searchParams.get('search') || '').trim();
+
+    const cacheKey = `history_${monthYear}_${status}_${zoneId}_${timeSlot}_${search}`;
+    const cached = getCachedData(cacheKey);
+    if (cached) {
+      return json(cached, { headers: { 'Cache-Control': 'no-store' } });
+    }
 
     let sql = `
       SELECT 
@@ -99,7 +105,7 @@ export async function GET({ url, cookies }) {
 
     const availableMonths = availableMonthsRes.map(m => m.month_year);
 
-    return json({
+    const resPayload = {
       success: true,
       stats: {
         total_orders: totalOrders,
@@ -110,7 +116,10 @@ export async function GET({ url, cookies }) {
       },
       available_months: availableMonths,
       history
-    });
+    };
+
+    setCachedData(cacheKey, resPayload, 60000);
+    return json(resPayload);
   } catch (err) {
     console.error('Error fetching order_history from database:', err);
     return serverError(err, '/api/orders/history');

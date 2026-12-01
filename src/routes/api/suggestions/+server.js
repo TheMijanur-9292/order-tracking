@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { query, serverError, getKolkataMonthYear, isAdminRequest } from '$lib/server/db.js';
+import { query, serverError, getKolkataMonthYear, isAdminRequest, getCachedData, setCachedData } from '$lib/server/db.js';
 import { buildSuggestions } from '$lib/server/suggestions.js';
 
 export async function GET({ url, cookies }) {
@@ -15,6 +15,12 @@ export async function GET({ url, cookies }) {
     const timeSlot = url.searchParams.get('time_slot') || 'all';
     const platform = url.searchParams.get('platform') || 'all';
     const search = (url.searchParams.get('search') || '').trim();
+
+    const cacheKey = `sugg_${zoneId}_${distance}_${targetMonth}_${strategy}_${timeSlot}_${platform}_${search}`;
+    const cached = getCachedData(cacheKey);
+    if (cached) {
+      return json(cached, { headers: { 'Cache-Control': 'no-store' } });
+    }
 
     // 1. Fetch Restaurants based on Zone & Distance
     let restSql = `
@@ -124,7 +130,7 @@ export async function GET({ url, cookies }) {
     const totalOrderedThisMonth = suggestions.filter(s => s.is_ordered_target_month).length;
     const totalPendingThisMonth = totalMatching - totalOrderedThisMonth;
 
-    return json({
+    const resPayload = {
       success: true,
       stats: {
         total_matching: totalMatching,
@@ -139,7 +145,10 @@ export async function GET({ url, cookies }) {
       top_receivers: topReceivers,
       available_distances: allDistancesRes.map(d => d.distance),
       suggestions
-    });
+    };
+
+    setCachedData(cacheKey, resPayload, 60000);
+    return json(resPayload);
   } catch (err) {
     console.error('Error in /api/suggestions:', err);
     return serverError(err, '/api/suggestions');
